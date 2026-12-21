@@ -1,0 +1,179 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "deviceScaleFactor": 1.5,
+  "errors": [],
+  "captures": [
+    {
+      "name": "01-dashboard",
+      "masked": {
+        "masked": 5,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 1449,
+      "workspaceReady": true
+    },
+    {
+      "name": "02-articles",
+      "masked": {
+        "masked": 0,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 1428,
+      "workspaceReady": true
+    },
+    {
+      "name": "03-editor",
+      "masked": {
+        "masked": 2,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 1398,
+      "workspaceReady": true
+    },
+    {
+      "name": "04-images",
+      "masked": {
+        "masked": 24,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 2040,
+      "workspaceReady": true
+    },
+    {
+      "name": "05-import",
+      "masked": {
+        "masked": 0,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 1615,
+      "workspaceReady": true
+    },
+    {
+      "name": "06-moments",
+      "masked": {
+        "masked": 2,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 1384,
+      "workspaceReady": true
+    },
+    {
+      "name": "07-health",
+      "masked": {
+        "masked": 12,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 960,
+      "workspaceReady": true
+    },
+    {
+      "name": "08-publish-failure",
+      "masked": {
+        "masked": 0,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 1974,
+      "workspaceReady": true
+    },
+    {
+      "name": "08-publish",
+      "masked": {
+        "masked": 0,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 2418,
+      "workspaceReady": true
+    },
+    {
+      "name": "08-publish-history",
+      "masked": {
+        "masked": 0,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 2418,
+      "workspaceReady": true
+    },
+    {
+      "name": "09-setup",
+      "masked": {
+        "masked": 0,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 1782,
+      "workspaceReady": true
+    },
+    {
+      "name": "09-image-setup",
+      "masked": {
+        "masked": 0,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 2159,
+      "workspaceReady": true
+    },
+    {
+      "name": "09-publish-setup",
+      "masked": {
+        "masked": 0,
+        "privacyScan": "passed"
+      },
+      "width": 1440,
+      "height": 960,
+      "overflow": false,
+      "bodyHeight": 2159,
+      "workspaceReady": true
+    }
+  ],
+  "source": "Real interface and real job #33 (successful dry run); no mocked API responses.",
+  "privacy": "Private thumbnails pixelated; private filenames, addresses, local paths and provider-specific build commands hidden. JavaScript paused during image capture to prevent post-redaction rerenders.",
+  "screenshotPixelSize": {
+    "admin": {
+      "width": 1440,
+      "height": 960
+    },
+    "blog": {
+      "width": 2160,
+      "height": 1440
+    }
+  },
+  "pixelSizing": "Admin CDP output uses CSS-pixel dimensions; the blog screenshot uses the page device scale factor. All overview images have a 3:2 aspect ratio."
+}
