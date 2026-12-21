@@ -7,7 +7,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-/** Builds from a captured worktree. A checked snapshot is the exact commit pushed. */
+/** Captures source once, checks it in a separate build clone, and pushes only that revision. */
 public final class ManagedPublishCommand {
     private ManagedPublishCommand() {}
     private static String quote(String value) { return "'" + value.replace("'", "'\"'\"'") + "'"; }
@@ -30,6 +30,7 @@ public final class ManagedPublishCommand {
         // Credentials belong in the private credential file, never in a Git remote or job log.
         if (remote.matches("https?://[^/]*@.*")) throw new IOException("远端地址中不能包含密码或令牌，请使用 GitHub 连接功能");
         Path snapshot=Files.createTempDirectory(workspace.releasesDir(),"snapshot-");
+        Path build=Files.createTempDirectory(workspace.releasesDir(),"build-");
         try {
             run(workspace,null,"clone","--quiet","--no-hardlinks","--no-checkout","--",source.toString(),snapshot.toString());
             run(workspace,snapshot,"read-tree","HEAD");
@@ -47,7 +48,7 @@ public final class ManagedPublishCommand {
             run(workspace,snapshot,"remote","set-url","origin",remote);
             String script="""
                     set -eu
-                    cleanup() { rm -rf -- "$SNAPSHOT"; rm -f -- "$0"; }
+                    cleanup() { rm -rf -- "$SNAPSHOT" "$BUILD_WORKTREE"; rm -f -- "$0"; }
                     trap cleanup EXIT
                     cd "$SNAPSHOT"
                     git -c core.hooksPath=/dev/null add -A
@@ -55,12 +56,16 @@ public final class ManagedPublishCommand {
                       git -c core.hooksPath=/dev/null -c commit.gpgsign=false commit --quiet -m 'Publish from Blog Platform'
                     fi
                     REVISION=$(git rev-parse HEAD)
+                    export BLOG_REVISION="$REVISION"
+                    git -c core.hooksPath=/dev/null clone --quiet --no-hardlinks --no-checkout -- "$SNAPSHOT" "$BUILD_WORKTREE"
+                    cd "$BUILD_WORKTREE"
+                    git -c core.hooksPath=/dev/null checkout --quiet --detach "$REVISION"
+                    git remote set-url origin "$(git -C "$SNAPSHOT" remote get-url origin)"
                     printf '%s\\n' '已捕获发布快照，开始检查。'
                     if [ -n "$TEST_COMMAND" ]; then /bin/sh -c "$TEST_COMMAND"; fi
                     if [ "$JOB_TYPE" != FAST_PUBLISH ] && [ -n "$BUILD_COMMAND" ]; then /bin/sh -c "$BUILD_COMMAND"; fi
-                    git diff --quiet HEAD || { printf '%s\\n' '构建修改了受版本管理的文件，请调整构建输出目录后重试。'; exit 1; }
                     if [ "$JOB_TYPE" = DRY_RUN ]; then printf '%s\\n' '隔离构建检查通过，未推送。'; exit 0; fi
-                    git -c core.hooksPath=/dev/null push origin "HEAD:refs/heads/$TARGET_BRANCH"
+                    git -C "$SNAPSHOT" -c core.hooksPath=/dev/null push origin "$REVISION:refs/heads/$TARGET_BRANCH"
                     printf '%s\\n' '快照已推送，托管平台将按仓库配置执行部署。'
                     cd "$SOURCE"
                     if [ "$(git symbolic-ref --short HEAD)" = "$TARGET_BRANCH" ] && [ "$(git rev-parse HEAD)" = "$SOURCE_HEAD" ]; then
@@ -72,11 +77,11 @@ public final class ManagedPublishCommand {
                       printf '%s\\n' '源仓库分支已改变，已保留原状。请重新连接仓库后继续编辑。'
                     fi
                     """;
-            String prefix="SNAPSHOT="+quote(snapshot.toString())+"\nSOURCE="+quote(source.toString())+"\nSOURCE_HEAD="+quote(head)+"\nTARGET_BRANCH="+quote(branch)+"\nTARGET_REMOTE="+quote(git.getRemoteName())+"\nJOB_TYPE="+quote(type)+"\nTEST_COMMAND="+quote(Objects.toString(deploy.getTestCommand(),""))+"\nBUILD_COMMAND="+quote(Objects.toString(deploy.getBuildCommand(),""))+"\nexport GIT_AUTHOR_NAME="+quote(git.getAuthorName())+"\nexport GIT_AUTHOR_EMAIL="+quote(git.getAuthorEmail())+"\nexport GIT_COMMITTER_NAME=\"$GIT_AUTHOR_NAME\"\nexport GIT_COMMITTER_EMAIL=\"$GIT_AUTHOR_EMAIL\"\n";
+            String prefix="SNAPSHOT="+quote(snapshot.toString())+"\nBUILD_WORKTREE="+quote(build.toString())+"\nSOURCE="+quote(source.toString())+"\nSOURCE_HEAD="+quote(head)+"\nTARGET_BRANCH="+quote(branch)+"\nTARGET_REMOTE="+quote(git.getRemoteName())+"\nJOB_TYPE="+quote(type)+"\nTEST_COMMAND="+quote(Objects.toString(deploy.getTestCommand(),""))+"\nBUILD_COMMAND="+quote(Objects.toString(deploy.getBuildCommand(),""))+"\nexport GIT_AUTHOR_NAME="+quote(git.getAuthorName())+"\nexport GIT_AUTHOR_EMAIL="+quote(git.getAuthorEmail())+"\nexport GIT_COMMITTER_NAME=\"$GIT_AUTHOR_NAME\"\nexport GIT_COMMITTER_EMAIL=\"$GIT_AUTHOR_EMAIL\"\n";
             Path file=snapshot.resolveSibling(snapshot.getFileName()+".sh");
             LocalSettingsStore.writePrivate(file,(prefix+script+"\n").getBytes(StandardCharsets.UTF_8));
             return "/bin/bash "+quote(file.toString());
-        } catch(Exception e) { delete(snapshot); throw e; }
+        } catch(Exception e) { delete(snapshot); delete(build); throw e; }
     }
     private static String run(WorkspaceService workspace,Path root,String...args) throws Exception {
         List<String> command=new ArrayList<>(List.of("git")); command.addAll(List.of(args));

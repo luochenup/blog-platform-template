@@ -16,9 +16,11 @@
 | DELETE /api/instance/github | 删除保存的令牌 |
 | GET /api/instance/github/repos | 最近更新的 100 个可访问仓库 |
 | POST /api/instance/clone | {repository,branch} 从 GitHub HTTPS 克隆到独立工作区 |
+| GET /api/instance/images | 检测当前已保存博客的独立图床仓库与分支 |
+| POST /api/instance/images/clone | {repository,branch} 将 GitHub 图床克隆到空 images；已有文件返回 409 IMAGES_NOT_EMPTY，发布期间返回 409 JOB_RUNNING |
 | POST /api/instance/remote | {repository} 为已保存博客连接 GitHub 发布仓库，不覆盖远端历史 |
 
-新增 deploy.mode（git / custom）、testCommand、buildCommand、healthUrl。Git 模式不需要 deploy.sh，正式发布检查独立快照后推送，DRY_RUN 不推送，VERIFY 只检查 HTTP 可访问性，不验证线上修订号。下方旧版发布说明涉及 deploy.sh 的行为仅适用于 custom 模式。
+新增 deploy.mode（git / custom）、testCommand、buildCommand、healthUrl。Git 模式不需要 deploy.sh，正式发布捕获源码提交，在另一隔离克隆中检查与构建，通过后推送固定的源码提交；构建生成的受管理文件不进入推送，命令可读取 BLOG_REVISION，DRY_RUN 不推送，VERIFY 只检查 HTTP 可访问性，不验证线上修订号。下方旧版发布说明涉及 deploy.sh 的行为仅适用于 custom 模式。
 
 网页设置优先恢复，启动环境不会重置已经修改的密码。草稿和导入缓存按博客隔离；下方示例中的 data/drafts 为逻辑草稿目录，实际路径由 WorkspaceService 决定。
 

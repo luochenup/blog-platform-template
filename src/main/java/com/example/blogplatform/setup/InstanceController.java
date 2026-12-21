@@ -157,6 +157,60 @@ public class InstanceController {
         } catch (Exception e) { deleteManaged(root); throw e; }
     }
 
+    @GetMapping("/images")
+    public Map<String,Object> imageRepository() throws Exception {
+        workspace.settingsLock().readLock().lock();
+        try {
+            if (!workspace.isConfigured()) return Map.of("independent",false);
+            Path images=workspace.imagesDir();
+            boolean independent=Files.exists(images.resolve(".git"));
+            return Map.of("independent",independent,
+                "repository",independent?run(images,"remote","get-url",props.getGit().getImageRemoteName()):"",
+                "branch",independent?run(images,"branch","--show-current"):"");
+        } finally { workspace.settingsLock().readLock().unlock(); }
+    }
+
+    @PostMapping("/images/clone")
+    public synchronized Map<String,Object> cloneImages(@RequestBody CloneRequest request) throws Exception {
+        workspace.settingsLock().writeLock().lock();
+        Path temporary=null;
+        try {
+            idle();
+            if (!workspace.isConfigured()) throw ApiException.badRequest("SETUP_REQUIRED", "请先保存博客配置，再连接独立图床");
+            String repository=value(request.repository()).strip();
+            if(!repository.matches("https://github[.]com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:[.]git)?/?") || repository.contains(".."))
+                throw ApiException.badRequest("INVALID_REPOSITORY", "请使用不含令牌的 GitHub HTTPS 仓库地址");
+            String branch=value(request.branch()).isBlank()?"main":request.branch().strip();
+            validateRef(branch);
+            Path images=workspace.imagesDir();
+            requireEmptyImages(images);
+            temporary=images.resolveSibling(".images-clone-"+UUID.randomUUID());
+            run(null,"clone","--single-branch","--branch",branch,"--",repository,temporary.toString());
+            // Recheck before replacing the empty directory; never replace existing pictures.
+            requireEmptyImages(images);
+            Files.deleteIfExists(images);
+            try { Files.move(temporary,images); }
+            catch(Exception e) { Files.createDirectories(images); throw e; }
+            temporary=null;
+            references.invalidate();
+            audit.record("admin", "IMAGE_REPOSITORY_CLONE", "instance", "连接独立图床仓库");
+            return Map.of("repository",repository,"branch",branch,"message","图床已连接。请勾选图片独立同步，检查分支并保存配置。");
+        } finally {
+            if(temporary!=null) deleteManaged(temporary);
+            workspace.settingsLock().writeLock().unlock();
+        }
+    }
+    private void requireEmptyImages(Path images) throws Exception {
+        if(Files.isSymbolicLink(images) || !images.normalize().startsWith(workspace.root()))
+            throw ApiException.badRequest("IMAGES_NOT_EMPTY", "图床目录不可替换，请选择空的 images 文件夹");
+        if(Files.exists(images)) {
+            if(!Files.isDirectory(images)) throw ApiException.badRequest("IMAGES_NOT_EMPTY", "images 不是文件夹");
+            try(var files=Files.list(images)) {
+                if(files.findAny().isPresent()) throw ApiException.conflict("IMAGES_NOT_EMPTY", "images 已有文件或仓库，已保留全部内容。请使用现有图床或另选博客工作区。");
+            }
+        }
+    }
+
     @PostMapping("/demo")
     public synchronized Map<String,Object> demo() throws Exception {
         idle();
@@ -187,7 +241,7 @@ public class InstanceController {
         if(result.statusCode()!=200) throw ApiException.badRequest("GITHUB_AUTH_FAILED", "GitHub 认证失败，请检查令牌有效期和仓库读写权限");
         return json.readTree(result.body());
     }
-    private String run(Path dir,String... args) throws Exception {
+    String run(Path dir,String... args) throws Exception {
         List<String> command=new ArrayList<>(List.of("git")); command.addAll(List.of(args));
         Path output=Files.createTempFile(workspace.dataDir(),"git-operation-",".log");
         try {

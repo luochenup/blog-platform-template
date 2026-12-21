@@ -56,4 +56,19 @@ class ManagedPublishCommandTest {
         assertThat(new String(show.getInputStream().readAllBytes())).isEqualTo("keep tracked content");
     }
 
+    @Test void generatedTrackedFilesAndBuildCommitsNeverEnterPublishedSource() throws Exception {
+        Path generated=root.resolve("weather.json");
+        Files.writeString(generated,"source data");
+        TestFixtures.run(root,"git","add","weather.json"); TestFixtures.run(root,"git","commit","-qm","track data");
+        workspace.properties().getDeploy().setTestCommand("test \"$BLOG_REVISION\" = \"$(git rev-parse HEAD)\"");
+        workspace.properties().getDeploy().setBuildCommand("test $(git remote get-url origin) = '"+remote+"' && printf generated > weather.json && git add weather.json && git -c commit.gpgsign=false commit -qm generated");
+        assertThat(execute(ManagedPublishCommand.prepare("PUBLISH",workspace))).withFailMessage(Files.readString(temp.resolve("job.log"))).isZero();
+        assertThat(revision(remote)).isEqualTo(revision(root));
+        assertThat(Files.readString(generated)).isEqualTo("source data");
+        Process show=new ProcessBuilder("git","-C",remote.toString(),"show","main:weather.json").start();
+        assertThat(new String(show.getInputStream().readAllBytes())).isEqualTo("source data");
+        assertThat(show.waitFor()).isZero();
+        try(var dirs=Files.list(workspace.releasesDir())) { assertThat(dirs.toList()).isEmpty(); }
+    }
+
 }

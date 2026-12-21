@@ -83,8 +83,23 @@ export async function renderSetup({ standalone = false } = {}) {
   const email = input(git.authorEmail, 'email');
   const imageSync = checkbox(git.imageSyncEnabled, '图片使用独立 Git 仓库（images 本身必须是独立仓库）');
   const imageRemote = input(git.imageRemoteName || 'origin'); const imageBranch = input(git.imageBranch || 'main');
-  const imageAdvanced = h('details', { class: 'setup-details' }, h('summary', null, '图片独立同步 · 高级设置'), imageSync,
-    field('图片远端', imageRemote), field('图片分支', imageBranch), h('p', { class: 'hint-inline' }, '图片与文章在同一仓库时无需开启，正式发布会一并推送。上传后可在编辑器中直接选图。'));
+  const imageRepositoryUrl = input('', 'url'); imageRepositoryUrl.placeholder = 'https://github.com/用户名/图床仓库';
+  const imageStatus = h('p', { class: 'hint-inline' }, '仅连接当前已保存博客的空 images 文件夹，不会覆盖已有图片。');
+  if (info.configured) {
+    try {
+      const existing = await request('GET', '/api/instance/images');
+      if (existing.independent) { imageRepositoryUrl.value = existing.repository; imageStatus.textContent = '已检测到独立图床 · ' + existing.branch + '。已有图片保留，无需重新克隆。'; }
+    } catch (err) { imageStatus.textContent = err.message; }
+  }
+  const imageAdvanced = h('details', { class: 'setup-details' }, h('summary', null, '图片独立仓库与同步'),
+    field('独立图床 GitHub 仓库', imageRepositoryUrl), imageStatus,
+    button('连接独立图床', async () => {
+      if (!info.configured || root.value !== settings.workspaceRoot) throw new Error('请先保存当前博客配置，再连接独立图床。');
+      const result = await request('POST', '/api/instance/images/clone', { body: { repository: imageRepositoryUrl.value, branch: imageBranch.value } });
+      imageSync.querySelector('input').checked = true; imageRemote.value = 'origin';
+      status.textContent = result.message; imageStatus.textContent = result.message;
+    }), imageSync, field('图片远端', imageRemote), field('图片分支', imageBranch),
+    h('p', { class: 'hint-inline' }, '图片与文章在同一仓库时无需开启独立同步，正式发布会一并推送。上传后可在编辑器中直接选图。'));
   const urls = card('02', '站点与图床', '填写读者实际访问的地址，系统会自动生成文章和图片链接。',
     h('div', { class: 'setup-grid' }, field('博客地址', siteUrl), field('图片站点地址', imageUrl, '填写站点根地址，系统自动追加 /images/。同仓库图片可填写博客地址。')),
     h('details', { class: 'setup-details' }, h('summary', null, '提交身份与 Git 设置'), h('div', { class: 'setup-grid' }, field('提交者姓名', author), field('提交者邮箱', email), field('博客远端', remote))), imageAdvanced);

@@ -52,6 +52,8 @@ class OnboardingIntegrationTest {
         var settings=read(mvc.perform(get("/api/instance").session(session)).andReturn()).path("settings").deepCopy();
         ((com.fasterxml.jackson.databind.node.ObjectNode) settings).put("workspaceRoot", demo.path("workspaceRoot").asText());
         mvc.perform(put("/api/instance").session(session).header("X-XSRF-TOKEN",csrf).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(settings))).andExpect(status().isOk()).andExpect(jsonPath("$.configured").value(true));
+        mvc.perform(post("/api/instance/images/clone").session(session).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/instance/images/clone").session(session).header("X-XSRF-TOKEN",csrf).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("repository","https://github.com/example/images","branch","main")))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IMAGES_NOT_EMPTY"));
         assertThat(Files.exists(workspace.imagesDir().resolve("forest.png"))).isTrue();
         PlatformProperties reloaded=new PlatformProperties(); LocalSettingsStore.load(reloaded,temp);
         assertThat(reloaded.getWorkspaceRoot()).isEqualTo(workspace.root().toString());
