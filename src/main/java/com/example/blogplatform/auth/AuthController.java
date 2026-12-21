@@ -33,11 +33,13 @@ public class AuthController {
     private final AdminAccountService accounts;
     private final LoginAttemptService attempts;
     private final AuditService audit;
+    private final com.example.blogplatform.config.WorkspaceService workspace;
 
-    public AuthController(AdminAccountService accounts, LoginAttemptService attempts, AuditService audit) {
+    public AuthController(AdminAccountService accounts, LoginAttemptService attempts, AuditService audit, com.example.blogplatform.config.WorkspaceService workspace) {
         this.accounts = accounts;
         this.attempts = attempts;
         this.audit = audit;
+        this.workspace = workspace;
     }
 
     public record LoginRequest(@NotBlank(message = "请输入用户名") String username,
@@ -64,6 +66,8 @@ public class AuthController {
                 "authenticated", true,
                 "username", authentication.getName(),
                 "displayName", accounts.get().getDisplayName(),
+                "passwordChangeRequired", accounts.get().isPasswordChangeRequired(),
+                "setupRequired", !workspace.isConfigured(),
                 "csrfToken", csrf
         );
     }

@@ -16,6 +16,13 @@ import java.io.IOException;
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+    private final OnboardingGuard onboardingGuard;
+    public WebConfig(OnboardingGuard onboardingGuard) { this.onboardingGuard = onboardingGuard; }
+    @Override
+    public void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
+        registry.addInterceptor(onboardingGuard).addPathPatterns("/api/**");
+    }
+
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {

@@ -6,7 +6,7 @@ import { loadMe, session, clearSession, logout as apiLogout } from './js/session
 import { setUnauthorizedHandler } from './js/api.js';
 import {
   startRouter, setRouteChangeHandler, setLeaveGuard, clearLeaveGuard, runLeaveGuard,
-  navigate, resolveRoute, currentRoute, hasLeaveGuard,
+  navigate, resolveRoute, replaceUrl, currentRoute, hasLeaveGuard,
 } from './js/router.js';
 import {
   mountShell, unmountShell, isShellMounted, setContent, updateShell, contentEl,
@@ -18,6 +18,8 @@ import { h, icon, toast, confirmDialog, skeletonLine, errorState } from './js/ui
 /* ------------------------------------------------------------------ */
 async function loadView(route) {
   switch (route.name) {
+    case 'setup': return (await import('./js/views/setup.js')).renderSetup;
+    case 'change-password': return (await import('./js/views/change-password.js')).renderChangePassword;
     case 'login': return (await import('./js/views/login.js')).renderLogin;
     case 'dashboard': return (await import('./js/views/dashboard.js')).renderDashboard;
     case 'articles': return (await import('./js/views/articles.js')).renderArticles;
@@ -46,6 +48,7 @@ let unauthorizedPending = false;
 let booted = false;
 
 const VIEW_META = {
+  setup: { title: '连接与配置', crumb: '连接与配置' },
   dashboard: { title: '概览', crumb: '概览' },
   articles: { title: '文章', crumb: '文章' },
   imports: { title: '本地上传文章', crumb: '文章 · 本地上传' },
@@ -96,24 +99,19 @@ async function handleRoute(route, meta = {}) {
   }
   clearLeaveGuard();
 
-  // 登录页
-  if (route.name === 'login') {
-    if (session.authenticated) {
-      await navigate('/admin/', { replace: true, skipGuard: true });
-      return;
-    }
+  // Normalize protected routes before mounting anything that fetches blog data.
+  let target = null;
+  if (!session.authenticated && route.name !== 'login') target = '/admin/login?next=' + encodeURIComponent(route.path);
+  else if (session.authenticated && session.passwordChangeRequired) target = '/admin/change-password';
+  else if (session.authenticated && session.setupRequired) target = '/admin/setup';
+  else if (session.authenticated && ['login', 'change-password'].includes(route.name)) target = '/admin/';
+  if (target) { replaceUrl(target); route = resolveRoute(); }
+  if (route.name === 'login' || route.name === 'change-password' || (route.name === 'setup' && session.setupRequired)) {
     unmountShell();
-    const renderLogin = await loadView(route);
+    const render = await loadView(route);
     if (seq !== routeSeq) return;
-    const cleanup = renderLogin({ query: route.query, route });
+    const cleanup = await render({ query: route.query, route, standalone: true });
     activeCleanup = typeof cleanup === 'function' ? cleanup : null;
-    return;
-  }
-
-  // 未登录：带着原地址去登录页
-  if (!session.authenticated) {
-    const next = route.path + (Object.keys(route.query || {}).length ? `?${new URLSearchParams(route.query).toString()}` : '');
-    await navigate(`/admin/login?next=${encodeURIComponent(next)}`, { replace: true, skipGuard: true });
     return;
   }
 
@@ -239,7 +237,7 @@ async function boot() {
 
 // 页面隐藏时刷新一下待发布角标（用户切回时数据不至于太旧）
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && booted && session.authenticated) {
+  if (!document.hidden && booted && session.authenticated && !session.passwordChangeRequired && !session.setupRequired) {
     import('./js/pending.js').then((m) => m.refreshPending()).catch(() => {});
   }
 });

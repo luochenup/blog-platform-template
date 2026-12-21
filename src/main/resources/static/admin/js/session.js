@@ -8,12 +8,16 @@ export const session = {
   authenticated: false,
   user: null, // { username, displayName }
   csrfToken: null,
+  passwordChangeRequired: false,
+  setupRequired: false,
 };
 
 /** 拉取当前会话；无论是否登录都更新 csrfToken */
 export async function loadMe() {
   const me = await api.auth.me();
   session.authenticated = Boolean(me?.authenticated);
+  session.passwordChangeRequired = Boolean(me?.passwordChangeRequired);
+  session.setupRequired = Boolean(me?.setupRequired);
   session.csrfToken = me?.csrfToken || null;
   api.setCsrfToken(session.csrfToken);
   session.user = session.authenticated
@@ -25,6 +29,8 @@ export async function loadMe() {
 export function clearSession() {
   session.authenticated = false;
   session.user = null;
+  session.passwordChangeRequired = false;
+  session.setupRequired = false;
   session.csrfToken = null;
   api.setCsrfToken(null);
 }

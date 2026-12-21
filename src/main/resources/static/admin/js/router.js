@@ -10,6 +10,8 @@ export const ADMIN_BASE = '/admin';
 
 /** 路由表：pattern 用于匹配 pathname，name 用于视图分发 */
 const ROUTES = [
+  { name: 'setup', pattern: /^\/admin\/setup\/?$/, title: '连接与配置' },
+  { name: 'change-password', pattern: /^\/admin\/change-password\/?$/, title: '修改初始密码' },
   { name: 'dashboard', pattern: /^\/admin\/?$/, title: '概览' },
   { name: 'dashboard', pattern: /^\/admin\/dashboard\/?$/, title: '概览' },
   { name: 'articles', pattern: /^\/admin\/articles\/?$/, title: '文章' },

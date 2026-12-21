@@ -13,6 +13,8 @@ import org.springframework.scheduling.annotation.EnableAsync;
 public class BlogPlatformApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(BlogPlatformApplication.class, args);
+        if (Boolean.getBoolean("platform.desktop")) DesktopRuntime.configure();
+        var context = SpringApplication.run(BlogPlatformApplication.class, args);
+        if (Boolean.getBoolean("platform.desktop")) DesktopRuntime.ready(context);
     }
 }

@@ -125,7 +125,7 @@ public class ImportService {
     // ------------------------------------------------------------------ storage
 
     private Path importsDir() {
-        return workspace.dataDir().resolve("imports");
+        return workspace.contentDataDir().resolve("imports");
     }
 
     private Path stagingRoot() {

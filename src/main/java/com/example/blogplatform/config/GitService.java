@@ -87,9 +87,9 @@ public class GitService {
         command.add(workspace.root().toString());
         command.addAll(Arrays.asList(args));
         try {
-            Process process = new ProcessBuilder(command)
-                    .redirectErrorStream(false)
-                    .start();
+            ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(false);
+            GitCredentials.configure(builder, workspace);
+            Process process = builder.start();
             boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();

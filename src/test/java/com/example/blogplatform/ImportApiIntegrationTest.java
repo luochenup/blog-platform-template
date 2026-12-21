@@ -58,6 +58,8 @@ class ImportApiIntegrationTest {
     }
 
     @Autowired
+    com.example.blogplatform.config.WorkspaceService workspace;
+    @Autowired
     MockMvc mvc;
     @Autowired
     ObjectMapper mapper;
@@ -182,10 +184,10 @@ class ImportApiIntegrationTest {
         assertThat(item.at("/images/0/status").asText()).isEqualTo("missing");
         // 分析阶段不得写入博客仓库或草稿箱。
         assertThat(root.resolve("content/posts/2026/hello-import.md")).doesNotExist();
-        assertThat(temp.resolve("data/drafts/2026/hello-import.md")).doesNotExist();
+        assertThat(workspace.draftsDir().resolve("2026/hello-import.md")).doesNotExist();
 
         // 暂存清单存在于平台数据目录。
-        assertThat(temp.resolve("data/imports/staging/" + batchId + "/manifest.json")).exists();
+        assertThat(workspace.contentDataDir().resolve("imports/staging/" + batchId + "/manifest.json")).exists();
 
         MvcResult committed = commit(batchId, List.of(decision(item.get("sourceId").asText())), null);
         assertThat(committed.getResponse().getStatus()).isEqualTo(200);
@@ -199,7 +201,7 @@ class ImportApiIntegrationTest {
         assertThat(outcome.get("target").asText()).isEqualTo("draft");
         assertThat(outcome.get("editUrl").asText()).startsWith("/admin/drafts/edit?key=");
         String id = outcome.get("id").asText();
-        Path saved = temp.resolve("data/drafts/" + id + ".md");
+        Path saved = workspace.draftsDir().resolve("" + id + ".md");
         assertThat(saved).exists();
         String savedText = Files.readString(saved, StandardCharsets.UTF_8);
         assertThat(savedText).contains("title: 导入测试文章").contains("aside:").contains("draft: true")
@@ -208,7 +210,7 @@ class ImportApiIntegrationTest {
         assertThat(savedText).doesNotContain("pubDate:").doesNotContain("summary:").doesNotContain("sticky:");
 
         // 暂存目录已清理；历史可查；重复提交返回 409。
-        assertThat(temp.resolve("data/imports/staging/" + batchId)).doesNotExist();
+        assertThat(workspace.contentDataDir().resolve("imports/staging/" + batchId)).doesNotExist();
         MvcResult history = mvc.perform(get("/api/imports/history").session(session)).andExpect(status().isOk()).andReturn();
         JsonNode historyJson = json(history);
         assertThat(historyJson.at("/items/0/batchId").asText()).isEqualTo(batchId);
@@ -263,7 +265,7 @@ class ImportApiIntegrationTest {
         mvc.perform(post("/api/imports/discard").session(session).header("X-XSRF-TOKEN", csrf)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"batchId\":\"" + batchId + "\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.discarded").value(true));
-        assertThat(temp.resolve("data/imports/staging/" + batchId)).doesNotExist();
+        assertThat(workspace.contentDataDir().resolve("imports/staging/" + batchId)).doesNotExist();
         mvc.perform(post("/api/imports/discard").session(session).header("X-XSRF-TOKEN", csrf)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"batchId\":\"" + batchId + "\"}"))
                 .andExpect(status().isOk());
@@ -312,7 +314,7 @@ class ImportApiIntegrationTest {
                 List.of(Map.of("sourceId", item.get("sourceId").asText(), "included", true, "conflict", "rename")), null));
         assertThat(result.at("/outcomes/0/status").asText()).isEqualTo("renamed");
         assertThat(result.at("/outcomes/0/id").asText()).isEqualTo("2025/hello-world-2");
-        assertThat(temp.resolve("data/drafts/2025/hello-world-2.md")).exists();
+        assertThat(workspace.draftsDir().resolve("2025/hello-world-2.md")).exists();
         // 原文章未被改动。
         assertThat(Files.readString(root.resolve("content/posts/2025/hello-world.md"))).contains("title: 你好世界");
 
@@ -368,7 +370,7 @@ class ImportApiIntegrationTest {
                 List.of(Map.of("sourceId", item4.get("sourceId").asText(), "included", true, "conflict", "overwrite")), null));
         assertThat(overwritten.at("/outcomes/0/status").asText()).isEqualTo("overwritten");
         assertThat(overwritten.get("overwritten").asInt()).isEqualTo(1);
-        assertThat(Files.readString(temp.resolve("data/drafts/" + overwriteId + ".md"))).contains("覆盖测试（新版）");
+        assertThat(Files.readString(workspace.draftsDir().resolve("" + overwriteId + ".md"))).contains("覆盖测试（新版）");
         // 备份存在于 data/trash 下（任意时间戳目录）。
         try (var walk = Files.walk(temp.resolve("data/trash"))) {
             assertThat(walk.anyMatch(p -> p.toString().endsWith(overwriteId + ".md"))).isTrue();
@@ -405,7 +407,7 @@ class ImportApiIntegrationTest {
         assertThat(result5.at("/outcomes/1/status").asText()).isEqualTo("renamed");
         String secondId = result5.at("/outcomes/1/id").asText();
         assertThat(secondId).endsWith("-2");
-        assertThat(temp.resolve("data/drafts/" + secondId + ".md")).exists();
+        assertThat(workspace.draftsDir().resolve("" + secondId + ".md")).exists();
 
         // 5) 已有文章的重复内容提示（标题相同）。
         String dupExisting = """
@@ -497,7 +499,7 @@ class ImportApiIntegrationTest {
         JsonNode outcome = result.at("/outcomes/0");
         assertThat(outcome.get("status").asText()).isEqualTo("imported");
         String savedId = outcome.get("id").asText();
-        String savedText = Files.readString(temp.resolve("data/drafts/" + savedId + ".md"), StandardCharsets.UTF_8);
+        String savedText = Files.readString(workspace.draftsDir().resolve("" + savedId + ".md"), StandardCharsets.UTF_8);
         assertThat(savedText).contains("https://images.example.com/images/imports/");
         assertThat(savedText).contains("missing.png"); // 未找到的图片保留原引用
         assertThat(savedText).doesNotContain("./images/cover.png");
@@ -553,7 +555,7 @@ class ImportApiIntegrationTest {
         assertThat(result.at("/outcomes/0/images/2/status").asText()).isEqualTo("uploaded");
 
         String id = result.at("/outcomes/0/id").asText();
-        String saved = Files.readString(temp.resolve("data/drafts/" + id + ".md"), StandardCharsets.UTF_8);
+        String saved = Files.readString(workspace.draftsDir().resolve("" + id + ".md"), StandardCharsets.UTF_8);
         assertThat(saved).contains("image: https://images.example.com/images/imports/");
         assertThat(saved).doesNotContain("image: cover.png");
         assertThat(saved).doesNotContain("(first.png)").doesNotContain("(second.png)");
@@ -718,7 +720,7 @@ class ImportApiIntegrationTest {
         assertThat(newId).isNotEqualTo("2025/hello-world");
         assertThat(root.resolve("content/posts/2025/hello-world.md")).exists();
         assertThat(Files.readString(root.resolve("content/posts/2025/hello-world.md"))).contains("title: 你好世界");
-        assertThat(temp.resolve("data/drafts/" + newId + ".md")).exists();
+        assertThat(workspace.draftsDir().resolve("" + newId + ".md")).exists();
         assertThat(temp.resolve("data/trash/imports/content/posts/2025/hello-world.md")).doesNotExist();
 
         // 2) references 是博客合法字段：经导入后必须原样保留，不能被静默丢弃。
@@ -739,7 +741,7 @@ class ImportApiIntegrationTest {
         JsonNode result2 = json(commit(plan2.get("batchId").asText(),
                 List.of(Map.of("sourceId", sourceId, "included", true)), null));
         assertThat(result2.at("/outcomes/0/status").asText()).isEqualTo("imported");
-        String saved = Files.readString(temp.resolve("data/drafts/" + result2.at("/outcomes/0/id").asText() + ".md"));
+        String saved = Files.readString(workspace.draftsDir().resolve("" + result2.at("/outcomes/0/id").asText() + ".md"));
         assertThat(saved).contains("references:").contains("参考资料甲").contains("https://example.com/a");
     }
 
@@ -778,7 +780,7 @@ class ImportApiIntegrationTest {
         assertThat(result2.at("/outcomes/0/status").asText()).isEqualTo("failed");
         assertThat(result2.at("/outcomes/0/message").asText()).contains("draft: true");
         assertThat(root.resolve("content/posts/2026/src-draft.md")).doesNotExist();
-        assertThat(temp.resolve("data/drafts/2026/src-draft.md")).doesNotExist();
+        assertThat(workspace.draftsDir().resolve("2026/src-draft.md")).doesNotExist();
 
         // 用户按默认（草稿箱）提交时，sourceDraft 条目照常写入草稿箱。
         JsonNode plan3 = json(analyze(md("src-draft.md", "---\ntitle: 源草稿\ndraft: true\ndate: 2026-11-12 11:11:11\n---\n\n正文。")));
@@ -786,7 +788,7 @@ class ImportApiIntegrationTest {
                 List.of(Map.of("sourceId", plan3.at("/items/0/sourceId").asText(), "included", true)), null));
         assertThat(result3.at("/outcomes/0/status").asText()).isEqualTo("imported");
         assertThat(result3.at("/outcomes/0/target").asText()).isEqualTo("draft");
-        assertThat(temp.resolve("data/drafts/2026/src-draft.md")).exists();
+        assertThat(workspace.draftsDir().resolve("2026/src-draft.md")).exists();
         assertThat(root.resolve("content/posts/2026/src-draft.md")).doesNotExist();
     }
 

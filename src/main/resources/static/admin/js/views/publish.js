@@ -509,10 +509,10 @@ export async function renderPublish(ctx) {
 
     const fastBtn = actionButton({
       type: 'FAST_PUBLISH', iconName: 'bolt', cls: 'is-fast',
-      title: [h('span', null, '快速发布上线'), pending.total > 0 && pending.other === 0 ? h('span', { class: 'badge badge-blue' }, '跳过本地构建 · 完整核验') : null],
+      title: [h('span', null, '快速发布上线'), pending.total > 0 && pending.other === 0 ? h('span', { class: 'badge badge-blue' }, '跳过本地构建') : null],
       desc: pending.other > 0
         ? `仅内容改动可用；当前有 ${pending.other} 个代码/配置改动，请使用正式发布。`
-        : '仅内容改动时可用：测试 + 推送 + 托管平台构建 + 线上核验，跳过本地构建。约两至四分钟。',
+        : '仅内容改动时可用：运行配置的检查并推送，跳过本地构建。',
       disabled: Boolean(disabledReason) || pending.total === 0 || pending.other > 0,
       onClick: async () => {
         await startFast();
@@ -523,8 +523,8 @@ export async function renderPublish(ctx) {
       type: 'PUBLISH', iconName: 'send', cls: 'is-primary',
       title: [h('span', null, '正式发布上线'), pending.total > 0 ? h('span', { class: 'badge badge-amber' }, `${pending.total} 项待发布`) : null],
       desc: pending.other > 0
-        ? `测试 + 构建 + 推送 + 线上核验；包含 ${pending.other} 个代码/配置改动，需在确认框勾选。约一至十分钟。`
-        : '测试 + 构建 + 推送 + 线上核验，把待发布内容送上线上。约一至十分钟。',
+        ? `检查 + 构建 + Git 推送；包含 ${pending.other} 个代码/配置改动，需在确认框勾选。约一至十分钟。`
+        : '运行已配置的检查与构建，再推送快照。由托管平台继续部署。',
       disabled: Boolean(disabledReason) || pending.total === 0,
       onClick: async () => {
         await startFormal();
@@ -541,8 +541,8 @@ export async function renderPublish(ctx) {
 
     const verifyBtn = actionButton({
       type: 'VERIFY', iconName: 'shield', cls: 'is-verify',
-      title: '核验线上版本',
-      desc: '只核验当前线上版本，不构建、不推送。',
+      title: '检查线上站点',
+      desc: '按配置检查线上站点；Git 模式只验证可访问性，不证明新版本已上线。',
       disabled: Boolean(disabledReason),
       onClick: () => startSimple('VERIFY'),
     });
@@ -550,10 +550,10 @@ export async function renderPublish(ctx) {
     const warnNotice = disabledReason
       ? h('p', { class: 'notice is-amber publish-deploy-warning' }, icon('alert', 15), disabledReason)
       : pending.total === 0
-        ? h('p', { class: 'notice is-pine publish-deploy-warning' }, icon('info', 15), '没有待发布变更时无需正式发布；仍可执行「隔离预演」或「核验线上版本」。')
+        ? h('p', { class: 'notice is-pine publish-deploy-warning' }, icon('info', 15), '没有待发布变更时无需正式发布；仍可执行「隔离预演」或「检查线上站点」。')
         : pending.other > 0
           ? h('p', { class: 'notice is-amber publish-deploy-warning' }, icon('alert', 15), `有 ${pending.other} 项代码/配置改动：快速发布不可用，请使用正式发布（发布前会要求确认一并发布）。`)
-          : h('p', { class: 'notice is-pine publish-deploy-warning' }, icon('bolt', 15), '当前只有内容改动，可使用「快速发布上线」：跳过本地构建，仍运行测试、推送并执行完整线上核验。');
+          : h('p', { class: 'notice is-pine publish-deploy-warning' }, icon('bolt', 15), '当前只有内容改动，可使用「快速发布上线」：跳过本地构建，运行已配置的检查并推送。');
 
     const actionsCard = h('section', { class: 'card publish-actions-card', attrs: { 'aria-labelledby': 'publish-actions-title' } },
       h('div', { class: 'card-head' },
@@ -579,7 +579,7 @@ export async function renderPublish(ctx) {
           h('div', { class: 'deploy-meta-row' }, h('span', { class: 'deploy-meta-key' }, '上次耗时'), h('span', { class: 'deploy-meta-val mono' }, ls ? formatDuration(ls.durationMs ?? null) : '—')),
           h('div', { class: 'deploy-meta-row' }, h('span', { class: 'deploy-meta-key' }, '最近一次任务'), h('span', { class: 'deploy-meta-val' }, lastJob ? `${jobTypeMeta(lastJob.type).short} · ${lastJob.status}` : '—'))),
         h('div', { class: 'divider' }),
-        h('p', { class: 'hint-inline', style: { lineHeight: 1.7 } }, '正式发布依次执行：运行测试、构建站点、推送到你的 Git 远端，并等待线上核验。快速发布仅用于内容改动：跳过本地生产构建，但仍运行完整测试并等待首页、文章列表、健康接口与统计数据的完整线上核验。全程通常需要一至十分钟，期间请保持页面开启。')));
+        h('p', { class: 'hint-inline', style: { lineHeight: 1.7 } }, 'Git 模式在独立快照中执行检查与构建，然后推送同一份快照。快速发布跳过本地构建。推送成功后请在 GitHub Actions、Vercel 等托管平台查看部署进度；线上检查只证明站点可访问。所有选项均可在「连接与配置」中修改。')));
 
     // 左列：待发布清单；右列：发布操作 + 发布通道
     mount(gridEl,
@@ -992,7 +992,7 @@ export async function renderPublish(ctx) {
     if (!jobId) return;
     const ok = await confirmDialog({
       title: '取消这个发布任务？',
-      message: ['取消会中止当前正在执行的发布流程。', '如果已经推送代码到线上，取消可能不会回滚已经生效的部分；建议在任务结束后核验线上版本。'],
+      message: ['取消会中止当前正在执行的发布流程。', '如果已经推送代码到线上，取消可能不会回滚已经生效的部分；建议在任务结束后检查线上站点。'],
       confirmText: '取消任务', cancelText: '继续运行',
       tone: 'danger', iconName: 'stop',
     });

@@ -13,7 +13,7 @@
 
     <groupId>com.example</groupId>
     <artifactId>blog-platform</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <name>blog-platform</name>
     <description>Standalone blog content management and publishing platform</description>
 

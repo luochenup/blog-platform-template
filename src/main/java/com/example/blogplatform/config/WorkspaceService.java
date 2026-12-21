@@ -14,8 +14,8 @@ import java.nio.file.Path;
 /**
  * Resolves the external blog workspace and the platform's own data directory.
  * This project is standalone: it never writes runtime data into the blog
- * repository. The workspace must be selected explicitly with
- * {@code PLATFORM_WORKSPACE_ROOT} or {@code workspace-path.txt}.
+ * repository. A workspace can be selected in the browser after first login,
+ * or supplied by advanced host configuration.
  */
 @Component
 public class WorkspaceService {
@@ -24,22 +24,20 @@ public class WorkspaceService {
 
     private final PlatformProperties properties;
     private final Path platformHome;
-    private final Path root;
+    private volatile Path root;
     private final Path dataDir;
-    private final Path postsDir;
-    private final Path draftsDir;
-    private final Path imagesDir;
+    private final java.util.concurrent.locks.ReentrantReadWriteLock settingsLock = new java.util.concurrent.locks.ReentrantReadWriteLock(true);
+    private String configurationWarning = "";
     private final Path releasesDir;
     private final Path logsDir;
 
     public WorkspaceService(PlatformProperties properties) {
         this.properties = properties;
         this.platformHome = resolvePlatformHome();
-        this.root = resolveRoot(properties.getWorkspaceRoot(), platformHome);
         this.dataDir = resolveDataDir(properties.getDataDir(), platformHome);
-        this.postsDir = root.resolve("content").resolve("posts");
-        this.draftsDir = dataDir.resolve("drafts");
-        this.imagesDir = root.resolve("images");
+        try { LocalSettingsStore.load(properties, dataDir); }
+        catch (IllegalStateException e) { configurationWarning = "已保存的配置无法读取，请在网页中重新保存配置。"; properties.setWorkspaceRoot(""); log.warn("Saved instance configuration could not be read"); }
+        this.root = resolveRoot(properties.getWorkspaceRoot(), platformHome);
         this.releasesDir = dataDir.resolve("releases");
         this.logsDir = dataDir.resolve("logs");
     }
@@ -91,14 +89,14 @@ public class WorkspaceService {
             }
         }
         if (candidate == null) {
-            throw new IllegalStateException("未配置博客工作区。请设置 PLATFORM_WORKSPACE_ROOT，指向你自己的博客 Git 仓库；启动不会自动选择或修改其他目录。");
+            return null;
         }
         candidate = candidate.toAbsolutePath().normalize();
         if (!Files.isDirectory(candidate)) {
-            throw new IllegalStateException("platform.workspace-root 不存在或不是目录：" + candidate);
+            return null;
         }
         if (!looksLikeBlogWorkspace(candidate)) {
-            throw new IllegalStateException("platform.workspace-root 不是受支持的博客工作区（需要 content/posts 与 images）：" + candidate);
+            return null;
         }
         return candidate;
     }
@@ -110,11 +108,12 @@ public class WorkspaceService {
 
     @PostConstruct
     public void prepare() {
-        if (!looksLikeBlogWorkspace(root)) {
+        if (root != null && !looksLikeBlogWorkspace(root)) {
             throw new IllegalStateException("博客工作区无效（缺少 content/posts 或 images）：" + root);
         }
         try {
-            Files.createDirectories(draftsDir);
+            migrateLegacyContent();
+            Files.createDirectories(draftsDir());
             Files.createDirectories(releasesDir);
             Files.createDirectories(logsDir);
         } catch (IOException e) {
@@ -134,7 +133,33 @@ public class WorkspaceService {
     }
 
     public Path root() {
-        return root;
+        return root == null ? dataDir.resolve("unconfigured") : root;
+    }
+
+    public boolean isConfigured() { return root != null; }
+
+    public java.util.concurrent.locks.ReentrantReadWriteLock settingsLock() { return settingsLock; }
+
+    public String configurationWarning() { return configurationWarning; }
+
+    public Path contentDataDir() {
+        String id = root == null ? "unconfigured" : java.util.UUID.nameUUIDFromBytes(root.toString().getBytes(StandardCharsets.UTF_8)).toString();
+        return dataDir.resolve("blogs").resolve(id);
+    }
+
+    private void migrateLegacyContent() throws IOException {
+        if (root == null) return;
+        Files.createDirectories(contentDataDir());
+        for (String name : java.util.List.of("drafts", "imports")) {
+            Path legacy = dataDir.resolve(name), scoped = contentDataDir().resolve(name);
+            if (Files.isDirectory(legacy) && !Files.exists(scoped)) Files.move(legacy, scoped);
+        }
+    }
+
+    public synchronized void useWorkspace(Path selected) {
+        root = selected.toAbsolutePath().normalize();
+        properties.setWorkspaceRoot(root.toString());
+        configurationWarning = "";
     }
 
     public Path dataDir() {
@@ -142,20 +167,20 @@ public class WorkspaceService {
     }
 
     public Path postsDir() {
-        return postsDir;
+        return root().resolve("content/posts");
     }
 
     public Path draftsDir() {
-        return draftsDir;
+        return contentDataDir().resolve("drafts");
     }
 
     public Path imagesDir() {
-        return imagesDir;
+        return root().resolve("images");
     }
 
     /** 说说 / 生活手记 (Nuxt Content collection "novel") live in content/novel. */
     public Path momentsDir() {
-        return root.resolve("content").resolve("novel");
+        return root().resolve("content").resolve("novel");
     }
 
     public Path releasesDir() {
@@ -187,7 +212,7 @@ public class WorkspaceService {
     }
 
     public String relativeToRoot(Path path) {
-        return root.relativize(path.toAbsolutePath().normalize()).toString().replace('\\', '/');
+        return root().relativize(path.toAbsolutePath().normalize()).toString().replace('\\', '/');
     }
 
     public String publicUrlForPost(String urlPathWithoutLeadingSlash) {

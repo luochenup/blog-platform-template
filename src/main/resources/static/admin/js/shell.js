@@ -18,6 +18,7 @@ const NAV = [
   { group: '发布与质量', items: [
     { name: 'publish', label: '发布中心', href: '/admin/publish', iconName: 'publish', badge: 'pending' },
     { name: 'health', label: '内容体检', href: '/admin/health', iconName: 'health' },
+    { name: 'setup', label: '连接与配置', href: '/admin/setup', iconName: 'system' },
     { name: 'system', label: '系统', href: '/admin/system', iconName: 'system' },
   ] },
 ];
@@ -37,6 +38,7 @@ const NAV_ACTIVE = {
   'publish': 'publish',
   'health': 'health',
   'system': 'system',
+  'setup': 'setup',
 };
 
 let els = null;

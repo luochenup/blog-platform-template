@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * All instance-specific settings. Git operations use the credentials configured
- * in the local Git client; this application never stores a GitHub token.
+ * in the local Git client or the instance private credential store.
  */
 @ConfigurationProperties(prefix = "platform")
 public class PlatformProperties {
@@ -98,6 +98,18 @@ public class PlatformProperties {
         /** Read-only verification that the online site runs the latest pushed commit. */
         private String verifyCommand = "./deploy.sh --verify";
 
+        private String mode = "custom";
+        private String testCommand = "";
+        private String buildCommand = "";
+        private String healthUrl = "";
+        public String getMode() { return mode; }
+        public void setMode(String value) { mode = value; }
+        public String getTestCommand() { return testCommand; }
+        public void setTestCommand(String value) { testCommand = value; }
+        public String getBuildCommand() { return buildCommand; }
+        public void setBuildCommand(String value) { buildCommand = value; }
+        public String getHealthUrl() { return healthUrl; }
+        public void setHealthUrl(String value) { healthUrl = value; }
         private int timeoutMinutes = 30;
 
         private boolean enabled;

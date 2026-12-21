@@ -1,5 +1,28 @@
 # 博客发布台 · API 契约
 
+## v1.1 可视化初始化与配置
+
+空配置可启动。新实例默认 admin / BlogAdmin123!，首次登录必须改密。GET /api/auth/me 增加 passwordChangeRequired 与 setupRequired；前者为真时除认证与健康检查外返回 403 PASSWORD_CHANGE_REQUIRED，后者为真时业务接口返回 409 SETUP_REQUIRED，配置接口仍可访问。改密注销会话，需重新登录获取 CSRF。
+
+以下接口均需管理员登录，写操作需要 X-XSRF-TOKEN：
+
+| 接口 | 行为 |
+| --- | --- |
+| GET /api/instance | configured、settings、githubConnected、warning，永不返回令牌 |
+| PUT /api/instance | 校验并保存 workspaceRoot、siteUrl、imageBaseUrl、git、deploy，立即生效并持久化 |
+| GET /api/instance/folders?path= | 浏览服务器文件夹 |
+| POST /api/instance/demo | 创建独立演示 Git 博客及三张配图，返回 workspaceRoot |
+| POST /api/instance/github | {token} 验证 GitHub 并私有保存令牌 |
+| DELETE /api/instance/github | 删除保存的令牌 |
+| GET /api/instance/github/repos | 最近更新的 100 个可访问仓库 |
+| POST /api/instance/clone | {repository,branch} 从 GitHub HTTPS 克隆到独立工作区 |
+| POST /api/instance/remote | {repository} 为已保存博客连接 GitHub 发布仓库，不覆盖远端历史 |
+
+新增 deploy.mode（git / custom）、testCommand、buildCommand、healthUrl。Git 模式不需要 deploy.sh，正式发布检查独立快照后推送，DRY_RUN 不推送，VERIFY 只检查 HTTP 可访问性，不验证线上修订号。下方旧版发布说明涉及 deploy.sh 的行为仅适用于 custom 模式。
+
+网页设置优先恢复，启动环境不会重置已经修改的密码。草稿和导入缓存按博客隔离；下方示例中的 data/drafts 为逻辑草稿目录，实际路径由 WorkspaceService 决定。
+
+
 > 版本：v1.1（2026-12-20，新增「文章导入」接口；编辑器格式工具栏与图片粘贴/拖拽上传复用既有 `/api/preview` 与 `/api/images`）
 > 所有接口同源、JSON 编码 UTF-8。除特别说明外都需要登录（Session Cookie）。
 > 变更类请求（POST/PUT/PATCH/DELETE）必须携带请求头 `X-XSRF-TOKEN`，值取自 `GET /api/auth/me` 返回的 `csrfToken`。
@@ -334,7 +357,7 @@
   "workspace": { "root": "/.../blog", "dataDir": "/.../blog-platform/data", "branch": "main", "commit": "a5a1948...", "commitShort": "a5a1948" },
   "siteUrl": "https://blog.example.com", "imageBaseUrl": "https://images.example.com",
   "deploy": { "enabled": true, "publishCommand": "./deploy.sh", "dryRunCommand": "./deploy.sh --dry-run", "verifyCommand": "./deploy.sh --verify", "timeoutMinutes": 30 },
-  "admin": { "username": "admin", "displayName": "管理员", "passwordSource": "environment|saved|generated" },
+  "admin": { "username": "admin", "displayName": "管理员", "passwordSource": "environment|saved|default|generated" },
   "runtime": { "javaVersion": "25.0.2", "os": "Mac OS X ..." },
   "docs": { "swagger": "/swagger-ui.html", "api": "/v3/api-docs" }
 }

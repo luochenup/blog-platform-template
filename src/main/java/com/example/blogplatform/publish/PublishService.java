@@ -218,7 +218,7 @@ public class PublishService {
             throw ApiException.badRequest("INVALID_JOB_TYPE", "任务类型只能是 PUBLISH、FAST_PUBLISH、DRY_RUN 或 VERIFY");
         }
         if (!properties.getDeploy().isEnabled()) {
-            throw ApiException.conflict("DEPLOY_DISABLED", "线上发布已通过 PLATFORM_DEPLOY_ENABLED=false 禁用");
+            throw ApiException.conflict("DEPLOY_DISABLED", "请在「连接与配置」中开启线上发布");
         }
         boolean release = RELEASE_TYPES.contains(normalized);
         if (release) {
@@ -260,6 +260,7 @@ public class PublishService {
         if (ACTIVE.contains(job.getStatus())) {
             return PublishModels.PublishJobView.from(job);
         }
+        if (managed()) return PublishModels.PublishJobView.from(job);
         PublishModels.PublishDiagnosis diagnosis = diagnosisService.diagnose(job);
         persistDiagnosis(job, diagnosis);
         return PublishModels.PublishJobView.from(job);
@@ -271,6 +272,7 @@ public class PublishService {
      * operator explicitly requested.
      */
     public PublishModels.RepairResponse repair(long id, String operator, boolean includeOtherChanges) {
+        if (managed()) throw ApiException.badRequest("MANAGED_RETRY", "请根据任务日志修复配置后，在发布中心重新发起任务");
         PublishJob job = findJob(id);
         if (ACTIVE.contains(job.getStatus())) {
             throw ApiException.conflict("JOB_RUNNING", "该任务仍在运行，请等待结束后再诊断修复",
@@ -404,6 +406,7 @@ public class PublishService {
      */
     private void diagnoseAndMaybeRepair(long jobId, boolean allowAutoRepair) {
         PublishJob job = repository.findById(jobId).orElse(null);
+        if (managed()) return;
         if (job == null || ACTIVE.contains(job.getStatus())) {
             return;
         }
@@ -475,7 +478,10 @@ public class PublishService {
         repository.save(job);
         try {
             Files.createDirectories(logPath.getParent());
-            String command = commandFor(job.getType());
+            String command = managed() ? ManagedPublishCommand.prepare(job.getType(), workspace) : commandFor(job.getType());
+            if (cancelled.get()) {
+                job.setStatus("CANCELLED"); job.setSummary("已取消"); job.setFinishedAt(Instant.now()); repository.save(job); return;
+            }
             appendPreamble(logPath, job, command);
             ProcessBuilder builder = new ProcessBuilder(shell(), "-c", command);
             builder.directory(workspace.root().toFile());
@@ -483,6 +489,7 @@ public class PublishService {
             Map<String, String> env = builder.environment();
             env.put("TERM", "dumb");
             env.put("FORCE_COLOR", "0");
+            com.example.blogplatform.config.GitCredentials.configure(builder, workspace);
             Process process = builder.start();
             processes.put(jobId, process);
             Thread pump = new Thread(() -> pumpOutput(process.getInputStream(), logPath), "publish-log-" + jobId);
@@ -705,7 +712,8 @@ public class PublishService {
         return typeLabel(type) + "排队中";
     }
 
-    private static String runningSummary(String type) {
+    private String runningSummary(String type) {
+        if (managed()) return "VERIFY".equals(type) ? "正在检查站点可访问性…" : "正在捕获快照并执行配置的检查、构建与推送…";
         return switch (type) {
             case "PUBLISH" -> "正在测试、构建、推送并等待线上核验…";
             case "FAST_PUBLISH" -> "正在测试、推送并等待部署平台完成线上核验…";
@@ -715,7 +723,14 @@ public class PublishService {
         };
     }
 
-    private static String successSummary(String type) {
+    private boolean managed() { return "git".equals(properties.getDeploy().getMode()); }
+
+    private String successSummary(String type) {
+        if (managed()) return switch(type) {
+            case "PUBLISH", "FAST_PUBLISH" -> "快照已推送，等待托管平台部署";
+            case "DRY_RUN" -> "隔离构建检查通过，未推送";
+            default -> "站点可访问（未验证版本）";
+        };
         return switch (type) {
             case "PUBLISH" -> "已发布并确认新版上线";
             case "FAST_PUBLISH" -> "已快速发布并确认新版上线";

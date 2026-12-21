@@ -26,6 +26,11 @@ public class AdminCredential {
     @Column(nullable = false, length = 30)
     private String passwordSource;
 
+    private Boolean passwordChangeRequired;
+
+    public boolean isPasswordChangeRequired() { return Boolean.TRUE.equals(passwordChangeRequired); }
+    public void setPasswordChangeRequired(boolean required) { this.passwordChangeRequired = required; }
+
     @Column(nullable = false)
     private Instant updatedAt;
 

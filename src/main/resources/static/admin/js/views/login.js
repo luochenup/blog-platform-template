@@ -1,7 +1,7 @@
 /**
  * views/login.js — 登录页。
  * 品牌感：左侧松绿纸页 + 衬线大标题；右侧简洁登录卡片。
- * 不硬编码任何默认密码，仅提示首次启动密码的获取位置。
+ * 新安装使用公开初始密码，登录后强制更换。
  */
 import { h, icon, mount, setFieldError, showFormAlert, spinner } from '../ui.js';
 import { login } from '../session.js';
@@ -17,7 +17,7 @@ export function renderLogin({ query = {} } = {}) {
 
   const usernameInput = h('input', {
     class: 'input', id: 'login-username', name: 'username', type: 'text',
-    autocomplete: 'username', required: true, placeholder: '请输入用户名',
+    autocomplete: 'username', required: true, placeholder: '请输入用户名', value: 'admin',
     attrs: { autocapitalize: 'none', spellcheck: 'false', 'aria-describedby': 'login-username-error' },
   });
   const passwordInput = h('input', {
@@ -121,9 +121,9 @@ export function renderLogin({ query = {} } = {}) {
       h('div', { class: 'login-hint' },
         icon('lock', 16),
         h('span', null,
-          '首次启动时，初始管理员密码会在服务端终端打印，并写入 ',
-          h('code', null, 'data/initial-admin-password.txt'),
-          '。登录后请在「系统」中修改密码。')),
+          '新安装默认账号：admin，默认密码：',
+          h('code', null, 'BlogAdmin123!'),
+          '。首次登录必须修改密码，之后请使用您设置的密码。')),
       h('div', { class: 'login-foot' },
         h('span', null, '博客发布台 · 编辑部工作台'),
         h('a', { class: 'link-btn is-muted', href: '/', target: '_blank', rel: 'noopener noreferrer', attrs: { 'data-native': 'true' } }, '打开平台首页', icon('arrowUpRight', 13)))));

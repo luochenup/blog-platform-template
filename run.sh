@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 博客发布台 · 一键启动（独立项目，不写入博客仓库）。
 # 用法：
-#   ./run.sh                                     # 8080 端口，使用 .env 中配置的博客工作区
+#   ./run.sh                                     # 8081 端口，打开网页配置博客
 #   SERVER_PORT=9090 ./run.sh
 #   PLATFORM_WORKSPACE_ROOT=/path/to/blog ./run.sh
 #   PLATFORM_ADMIN_PASSWORD='your-password' ./run.sh

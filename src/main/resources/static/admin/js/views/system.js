@@ -27,7 +27,8 @@ const AUDIT_TONE = {
   PUBLISH_START: 'green', PUBLISH_CANCEL: 'amber', PUBLISH_FINISH: 'blue',
 };
 const PASSWORD_SOURCE = {
-  environment: '来自环境变量',
+  default: '系统初始密码（待更换）',
+  environment: '安装时指定',
   saved: '来自已保存的配置',
   generated: '首次启动自动生成',
 };
@@ -51,7 +52,7 @@ export async function renderSystem(ctx) {
   const head = pageHeader({
     eyebrow: 'System · 系统',
     title: '系统',
-    description: '运行环境、发布命令与操作审计。需要调整管理员密码或排查发布命令时，来这里看看。',
+    description: '在「连接与配置」中调整博客、GitHub 和发布设置；在这里管理密码与查看操作记录。',
     actions: h('button', { class: 'btn btn-secondary', type: 'button', dataset: { action: 'refresh' } }, icon('refresh', 15), '刷新系统信息'),
   });
   const sysRegion = h('div', { dataset: { region: 'sys-info' } });
@@ -116,25 +117,9 @@ export async function renderSystem(ctx) {
             h('span', { class: 'dot-sep' }, '·'),
             h('a', { href: apiDocsHref, target: '_blank', rel: 'noopener noreferrer', attrs: { 'data-native': 'true' } }, 'OpenAPI JSON ', icon('external', 11)))))),
         h('div', { class: 'divider' }),
-        h('h3', { class: 'section-title', style: { fontSize: '14px', marginBottom: '8px' } }, '发布命令'),
-        h('div', { class: 'cmd-row' },
-          h('span', { class: 'cmd-name' }, '正式发布'),
-          h('code', { attrs: { title: deploy.publishCommand || '' } }, deploy.publishCommand || './deploy.sh'),
-          h('button', { class: 'detail-copy-btn', type: 'button', attrs: { 'aria-label': '复制正式发布命令', title: '复制' }, on: { click: () => copyCmd(deploy.publishCommand || './deploy.sh') } }, icon('copy', 14))),
-        h('div', { class: 'cmd-row' },
-          h('span', { class: 'cmd-name' }, '快速发布'),
-          h('code', { attrs: { title: deploy.fastPublishCommand || '' } }, deploy.fastPublishCommand || './deploy.sh --fast'),
-          h('button', { class: 'detail-copy-btn', type: 'button', attrs: { 'aria-label': '复制快速发布命令', title: '复制' }, on: { click: () => copyCmd(deploy.fastPublishCommand || './deploy.sh --fast') } }, icon('copy', 14))),
-        h('div', { class: 'cmd-row' },
-          h('span', { class: 'cmd-name' }, '隔离预演'),
-          h('code', { attrs: { title: deploy.dryRunCommand || '' } }, deploy.dryRunCommand || './deploy.sh --dry-run'),
-          h('button', { class: 'detail-copy-btn', type: 'button', attrs: { 'aria-label': '复制隔离预演命令', title: '复制' }, on: { click: () => copyCmd(deploy.dryRunCommand || './deploy.sh --dry-run') } }, icon('copy', 14))),
-        h('div', { class: 'cmd-row' },
-          h('span', { class: 'cmd-name' }, '版本核验'),
-          h('code', { attrs: { title: deploy.verifyCommand || '' } }, deploy.verifyCommand || './deploy.sh --verify'),
-          h('button', { class: 'detail-copy-btn', type: 'button', attrs: { 'aria-label': '复制版本核验命令', title: '复制' }, on: { click: () => copyCmd(deploy.verifyCommand || './deploy.sh --verify') } }, icon('copy', 14))),
-        h('p', { class: 'hint-inline', style: { marginTop: '9px' } },
-          `部署功能${deploy.enabled === false ? '未启用' : '已启用'}${deploy.timeoutMinutes ? ` · 单次任务超时 ${deploy.timeoutMinutes} 分钟` : ''}。发布命令由服务端在后台执行，建议通过「发布中心」发起并查看实时日志。`));
+        h('h3', { class: 'section-title' }, '博客与发布配置'),
+        h('p', { class: 'hint-inline' }, deploy.mode === 'git' ? '当前使用 Git 快照发布，检查与构建通过后自动提交推送。' : '当前使用自定义发布流程。'),
+        h('a', { class: 'btn btn-secondary', href: '/admin/setup' }, '打开连接与配置'));
 
     /* ---------- 修改密码 ---------- */
     const currInput = h('input', { class: 'input', id: 'pwd-current', name: 'currentPassword', type: 'password', autocomplete: 'current-password', required: true, attrs: { 'aria-describedby': 'pwd-current-error' } });

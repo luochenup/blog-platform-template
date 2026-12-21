@@ -37,7 +37,7 @@ public class HealthCheckService {
     private final ImageService images;
     private final GitService git;
     private final WorkspaceService workspace;
-    private final Pattern localImageRef;
+    private final com.example.blogplatform.config.PlatformProperties properties;
 
     public HealthCheckService(ArticleService articles, MomentService moments, ImageService images, GitService git,
                               WorkspaceService workspace, com.example.blogplatform.config.PlatformProperties properties) {
@@ -46,12 +46,16 @@ public class HealthCheckService {
         this.images = images;
         this.git = git;
         this.workspace = workspace;
+        this.properties = properties;
+    }
+
+    private Pattern localImageRef() {
         String base = properties.getImageBaseUrl() == null ? "" : properties.getImageBaseUrl().strip();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (base.endsWith("/images")) base = base.substring(0, base.length() - "/images".length());
         String configuredImages = base.isBlank() ? "" : Pattern.quote(base + "/images/") + "|";
         String configuredRoot = base.isBlank() ? "" : Pattern.quote(base + "/") + "|";
-        this.localImageRef = Pattern.compile("(?:" + configuredImages + configuredRoot
+        return Pattern.compile("(?:" + configuredImages + configuredRoot
                 + "/images/|/)([^\\s)\"'<>]+\\." + IMAGE_EXTENSIONS + ")", Pattern.CASE_INSENSITIVE);
     }
 
@@ -139,7 +143,7 @@ public class HealthCheckService {
             }
             // Validate local image references in the Markdown body.
             Set<String> refs = new LinkedHashSet<>();
-            Matcher matcher = localImageRef.matcher(detail.body() == null ? "" : detail.body());
+            Matcher matcher = localImageRef().matcher(detail.body() == null ? "" : detail.body());
             while (matcher.find()) {
                 String path = matcher.group(1);
                 if (path.startsWith("img/") || path.startsWith("__images/")) {
@@ -177,7 +181,7 @@ public class HealthCheckService {
             }
             Set<String> momentRefs = new LinkedHashSet<>();
             for (String source : new String[]{moment.content(), moment.image(), String.join(" ", moment.videoPosters())}) {
-                Matcher matcher = localImageRef.matcher(source == null ? "" : source);
+                Matcher matcher = localImageRef().matcher(source == null ? "" : source);
                 while (matcher.find()) {
                     String path = matcher.group(1);
                     if (path.startsWith("img/") || path.startsWith("__images/")) {

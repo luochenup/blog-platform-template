@@ -11,13 +11,13 @@ export const JOB_TYPE_META = {
     label: '正式发布上线',
     short: '正式发布',
     icon: 'send',
-    desc: '测试与构建 → 推送线上 → 等待线上核验，约需一分钟至十分钟。',
+    desc: '运行已配置的检查与构建，再推送到 Git 仓库。部署进度请查看托管平台。',
   },
   FAST_PUBLISH: {
     label: '快速发布上线',
     short: '快速发布',
     icon: 'bolt',
-    desc: '仅内容改动可用：测试 → 推送 → 部署平台构建 → 线上核验，跳过本地生产构建。',
+    desc: '仅内容改动可用：运行检查并推送，跳过本地构建。由托管平台继续部署。',
   },
   DRY_RUN: {
     label: '隔离预演',
@@ -26,10 +26,10 @@ export const JOB_TYPE_META = {
     desc: '在隔离环境运行测试与构建，不推送、不影响线上。',
   },
   VERIFY: {
-    label: '核验线上版本',
+    label: '检查线上站点',
     short: '版本核验',
     icon: 'shield',
-    desc: '只核验当前线上版本，不构建、不推送。',
+    desc: '按配置检查线上站点，不构建、不推送；Git 模式只检查可访问性。',
   },
 };
 
@@ -118,19 +118,19 @@ export function confirmPublishDialog({ pending = null, type = 'PUBLISH' } = {}) 
         h('span', { class: 'confirm-icon tone-green' }, icon(fast ? 'bolt' : 'send', 22)),
         h('h2', { class: 'dialog-title', attrs: { id: titleId } }, fast ? '确认快速发布上线？' : '确认正式发布上线？')),
       h('p', { class: 'confirm-msg' }, fast
-        ? `${summary}快速发布仅适用于内容改动：跳过本地生产构建，但仍会运行完整测试、由发布脚本推送到你的 Git 仓库，并按脚本配置核验线上状态。`
-        : `${summary}发布任务会依次执行测试、构建并推送到线上，然后等待线上核验，通常需要一分钟至十分钟。`),
+        ? `${summary}快速发布仅适用于内容改动：运行您配置的检查，再推送到 Git 仓库，跳过本地生产构建。`
+        : `${summary}发布任务会运行您配置的检查和构建，再推送到 Git 仓库。托管平台会按仓库配置继续部署，推送成功不代表新版本已上线。`),
       h('p', { class: 'confirm-msg' }, '发布期间会占用发布通道，请保持页面开启以便查看实时日志；如需中止可随时取消任务。'),
       h('div', { class: 'confirm-detail' },
         h('ul', null,
           fast
-            ? h('li', null, '运行依赖安装与完整测试，确认发布流程正常')
-            : h('li', null, '运行测试与构建，确认内容通过检查'),
+            ? h('li', null, '运行您配置的检查命令（如有）')
+            : h('li', null, '运行您配置的检查与构建命令（如有）'),
           fast
             ? h('li', null, '推送到配置的 Git 远端，由托管平台完成构建')
-            : h('li', null, '推送到配置的 Git 远端并等待线上生效'),
+            : h('li', null, '推送到配置的 Git 远端，由托管平台继续部署'),
           fast
-            ? h('li', null, '等待首页、文章列表、健康接口与统计数据全部核验通过')
+            ? h('li', null, '部署完成后，可单独检查线上站点可访问性')
             : null)),
       otherBlock,
       h('div', { class: 'dialog-actions' }, cancelBtn, okBtn));

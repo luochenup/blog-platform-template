@@ -140,6 +140,7 @@ public class DashboardController {
         result.put("siteUrl", properties.getSiteUrl());
         result.put("imageBaseUrl", properties.getImageBaseUrl());
         Map<String, Object> deploy = new LinkedHashMap<>();
+        deploy.put("mode", properties.getDeploy().getMode());
         deploy.put("enabled", properties.getDeploy().isEnabled());
         deploy.put("publishCommand", properties.getDeploy().getPublishCommand());
         deploy.put("fastPublishCommand", properties.getDeploy().getFastPublishCommand());

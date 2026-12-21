@@ -609,7 +609,7 @@ public class ImageGitSyncService {
         try {
             ProcessBuilder builder = new ProcessBuilder(command)
                     .redirectErrorStream(false);
-            builder.environment().put("GIT_TERMINAL_PROMPT", "0");
+            com.example.blogplatform.config.GitCredentials.configure(builder, workspace);
             builder.environment().putAll(extraEnvironment);
             process = builder.start();
             boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
