@@ -16,7 +16,7 @@
 
 [查看公开图片演示](https://luochenup.github.io/blog-platform-template/) · [开始使用](docs/开始使用.html)
 
-![图床与示例素材](docs/screenshots/images.png)
+![图床局部，私人缩略图已打马赛克](docs/screenshots/focus-images-mosaic.png)
 
 ## 网页可配置的选项
 

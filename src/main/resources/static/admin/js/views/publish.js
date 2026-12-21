@@ -197,7 +197,7 @@ export async function renderPublish(ctx) {
     const ls = lastSuccess || state.lastSuccess || null;
     const lf = state.lastFailure || null;
     const pending = state.pending || { total: 0 };
-    const failed = !running && lf && lf.status === 'FAILED';
+    const failed = !running && lf?.status === 'FAILED' && (!ls || new Date(lf.finishedAt || lf.createdAt || 0) >= new Date(ls.finishedAt || ls.createdAt || 0));
     const cls = running ? 'is-running' : (failed ? 'is-error' : '');
 
     let title, desc, meta;
@@ -282,7 +282,7 @@ export async function renderPublish(ctx) {
       if (!ls || lfAt >= lsAt) return lf;
     }
     const failed = jobs.find((j) => j.status === 'FAILED');
-    return failed || null;
+    return failed && (!ls || new Date(failed.finishedAt || failed.createdAt || 0) >= new Date(ls.finishedAt || ls.createdAt || 0)) ? failed : null;
   }
 
   function renderDiagnosisPanel() {
