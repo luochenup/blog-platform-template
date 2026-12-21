@@ -348,4 +348,4 @@
 - `GET /api/health`（免登录）→ `{ "status": "UP", "service": "blog-platform" }`
 - `/actuator/health`、`/swagger-ui.html`、`/v3/api-docs` 可用。
 - 前端静态资源位于 `/admin/`，根路径 `/` 重定向到 `/admin/`；`/admin/` 下的无扩展名路径均回退到 SPA（支持直接刷新深链）。
-- 发布台是独立的 `blog-platform/` 项目：源码、`pom.xml`、`.run/`、`data/` 都在博客仓库之外，天然不会进入 `deploy.sh` 的发布快照，也不会被算作待发布变更。若显式把 `PLATFORM_DATA_DIR` 指到博客仓库内，服务也会动态忽略该目录。
+- 发布台是独立的 `blog-platform/` 项目：源码、`pom.xml` 与 `data/` 都在博客仓库之外，天然不会进入 `deploy.sh` 的发布快照，也不会被算作待发布变更。若显式把 `PLATFORM_DATA_DIR` 指到博客仓库内，服务也会动态忽略该目录。

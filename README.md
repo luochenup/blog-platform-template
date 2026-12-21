@@ -9,7 +9,7 @@
 需要 JDK 21+、Maven 3.9+、Git。发布脚本可按你的博客技术栈自行要求 Node.js、pnpm 或其他工具。
 
 ```bash
-git clone <this-repository-url> blog-platform
+git clone https://github.com/luochenup/blog-platform-template.git blog-platform
 cd blog-platform
 cp .env.example .env
 ```

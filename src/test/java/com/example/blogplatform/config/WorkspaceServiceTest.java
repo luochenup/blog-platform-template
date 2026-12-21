@@ -59,7 +59,7 @@ class WorkspaceServiceTest {
     }
 
     @Test
-    void workspacePathFileOverridesSiblingDetectionAndResolvesRelativePaths() throws Exception {
+    void workspacePathFileSelectsExplicitRootAndResolvesRelativePaths() throws Exception {
         Path platform = temp.resolve("platform");
         Files.createDirectories(platform);
 
