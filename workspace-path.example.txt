@@ -1,0 +1,4 @@
+# Optional alternative to PLATFORM_WORKSPACE_ROOT.
+# Copy to workspace-path.txt and put the absolute path to your own blog Git repository here.
+# The repository must contain content/posts/ and images/.
+/path/to/your/blog-repository

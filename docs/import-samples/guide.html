@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>从网页另存为 HTML 的文章</title>
+  <meta name="description" content="导入中心也能读取 HTML：自动提取标题、描述与正文，并转换成 Markdown。">
+</head>
+<body>
+  <nav>这个导航会被忽略</nav>
+  <article>
+    <h1>从网页另存为 HTML 的文章</h1>
+    <p>有时你在网上读到一篇好文章，另存为 HTML 之后想收进自己的博客。导入中心会<strong>提取正文</strong>，把标题、列表、引用、链接转换成 Markdown。</p>
+    <h2>支持的结构</h2>
+    <ul>
+      <li>标题与段落</li>
+      <li><em>强调</em>与 <code>行内代码</code></li>
+      <li><a href="https://example.com">普通链接</a></li>
+    </ul>
+    <blockquote>复杂排版可能会被简化，导入后可以在编辑器里再调整。</blockquote>
+  </article>
+  <script>console.log('script 会被移除');</script>
+</body>
+</html>

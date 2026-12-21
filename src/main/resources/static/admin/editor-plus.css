@@ -1,0 +1,218 @@
+/* ==========================================================================
+   编辑器增强：Markdown 格式工具栏 / 图片拖拽蒙层 / 上传状态
+   由 views/editor.js 注入的独立类名驱动（fmt-*），不改变原有编辑器布局。
+   设计令牌沿用 styles.css（--surface / --pine / --line / --r-sm …）。
+   ========================================================================== */
+
+/* ----------------------------- 格式工具栏 ----------------------------- */
+.fmt-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line-soft);
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+}
+.fmt-toolbar[hidden] { display: none !important; }
+
+/* 桌面端：新增工具栏后把分栏高度收回约 45px，避免整页被顶高；预览模式下工具栏隐藏则自动还原 */
+@media (min-width: 821px) {
+  .fmt-toolbar:not([hidden]) + .editor-panes { height: calc(100vh - 375px); }
+}
+
+/* 横向滚动容器：移动端按钮不换行、不挤压分栏 */
+.fmt-scroll {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 1px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.fmt-scroll::-webkit-scrollbar { height: 6px; }
+.fmt-scroll::-webkit-scrollbar-track { background: transparent; }
+.fmt-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+.fmt-scroll::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+
+.fmt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.14s var(--ease), border-color 0.14s var(--ease), color 0.14s var(--ease), transform 0.08s var(--ease);
+}
+.fmt-btn:hover {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--pine);
+}
+.fmt-btn:active {
+  background: var(--pine-soft);
+  border-color: var(--pine-line);
+  color: var(--pine-700);
+  transform: translateY(1px);
+}
+.fmt-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  background: var(--surface);
+  border-color: var(--pine-line);
+  color: var(--pine);
+  position: relative;
+  z-index: 1;
+}
+.fmt-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.fmt-btn svg { flex: none; pointer-events: none; }
+
+.fmt-glyph {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.fmt-glyph.is-bold { font-weight: 800; font-size: 13px; }
+.fmt-glyph.is-italic { font-family: var(--font-serif); font-style: italic; font-size: 14px; font-weight: 600; }
+.fmt-glyph.is-strike { text-decoration: line-through; text-decoration-thickness: 1.5px; font-size: 12.5px; }
+.fmt-glyph.is-quote { font-family: var(--font-serif); font-size: 16px; line-height: 0.9; color: inherit; padding-bottom: 3px; }
+.fmt-glyph.is-mono { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: -0.02em; }
+.fmt-glyph.is-codeblock { font-size: 10.5px; letter-spacing: -0.06em; }
+.fmt-glyph.is-bullet { font-size: 18px; line-height: 0.7; font-weight: 700; padding-bottom: 4px; }
+.fmt-glyph.is-ordered { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fmt-glyph.is-task { font-size: 14px; font-weight: 600; }
+
+.fmt-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--line);
+  border-radius: 1px;
+}
+
+/* 上传状态：贴在工具栏右端，不参与按钮滚动 */
+.fmt-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 210px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--pine-soft-2);
+  border: 1px solid var(--pine-line);
+  color: var(--pine-700);
+  font-size: 11.5px;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.fmt-status[hidden] { display: none !important; }
+.fmt-status svg { flex: none; }
+.fmt-status .spinner { color: var(--pine); }
+
+/* ----------------------------- 拖拽高亮 ----------------------------- */
+.editor-panes.fmt-drop-host { position: relative; }
+
+.fmt-drop-hint {
+  position: absolute;
+  inset: 8px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 16px;
+  border: 2px dashed var(--pine);
+  border-radius: var(--r);
+  background: rgba(255, 253, 248, 0.9);
+  color: var(--pine-800);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.985);
+  transition: opacity 0.14s var(--ease), transform 0.14s var(--ease), visibility 0.14s;
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
+}
+.fmt-drop-hint svg { color: var(--pine); opacity: 0.9; margin-bottom: 2px; }
+.fmt-drop-hint strong { font-size: 14px; font-weight: 700; letter-spacing: 0.02em; }
+.fmt-drop-hint span { font-size: 11.5px; color: var(--ink-3); }
+
+.editor-panes.fmt-drop-host.is-dragover .fmt-drop-hint {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+}
+.editor-panes.fmt-drop-host.is-dragover { box-shadow: inset 0 0 0 2px var(--pine); border-radius: var(--r); }
+.editor-panes.fmt-drop-host.is-dragover .md-input,
+.editor-panes.fmt-drop-host.is-dragover .md-preview {
+  background: var(--pine-soft-2);
+  opacity: 0.3;
+  transition: background 0.14s var(--ease), opacity 0.14s var(--ease);
+}
+
+/* ----------------------------- 响应式 ----------------------------- */
+@media (max-width: 820px) {
+  .fmt-toolbar { padding: 6px 8px; gap: 6px; }
+  .fmt-btn { min-width: 34px; height: 34px; padding: 0 8px; }
+  .fmt-sep { margin: 0 3px; }
+  .fmt-status { max-width: 150px; font-size: 11px; padding: 4px 8px; }
+  .fmt-drop-hint { inset: 6px; }
+}
+
+@media (max-width: 560px) {
+  .fmt-scroll { gap: 0; }
+  .fmt-btn { min-width: 32px; height: 32px; padding: 0 6px; }
+  .fmt-status { max-width: 118px; }
+  .fmt-status > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .fmt-drop-hint strong { font-size: 13px; }
+  .fmt-drop-hint span { font-size: 11px; }
+}
+
+/* 尊重减少动画偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .fmt-btn,
+  .fmt-drop-hint,
+  .editor-panes.fmt-drop-host.is-dragover .md-input,
+  .editor-panes.fmt-drop-host.is-dragover .md-preview { transition: none; }
+  .fmt-btn:active { transform: none; }
+}
+
+/* 高对比度：依赖系统强调色保证按钮边界可见 */
+@media (forced-colors: active) {
+  .fmt-btn { border-color: ButtonText; }
+  .fmt-btn:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .fmt-drop-hint { border-color: Highlight; background: Canvas; color: CanvasText; }
+  .editor-panes.fmt-drop-host.is-dragover { outline: 2px solid Highlight; outline-offset: -2px; }
+}

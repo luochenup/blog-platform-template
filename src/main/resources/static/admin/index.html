@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f6f4ee">
+  <title>博客发布台</title>
+  <link rel="icon" href="/admin/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin/styles.css">
+  <link rel="stylesheet" href="/admin/views.css">
+  <link rel="stylesheet" href="/admin/import.css">
+  <link rel="stylesheet" href="/admin/editor-plus.css">
+  <script type="module" src="/admin/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div id="app" class="app-shell" aria-busy="true">
+    <div class="boot-screen" role="status" aria-live="polite">
+      <div class="boot-mark" aria-hidden="true"></div>
+      <p class="boot-text">正在打开发布台…</p>
+    </div>
+  </div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite" aria-atomic="false"></div>
+  <div id="dialog-root"></div>
+  <noscript>
+    <div class="noscript">博客发布台需要启用 JavaScript 才能运行，请在浏览器设置中允许 JavaScript 后刷新。</div>
+  </noscript>
+</body>
+</html>

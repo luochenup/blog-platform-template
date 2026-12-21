@@ -1,0 +1,95 @@
+server:
+  port: ${SERVER_PORT:8080}
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript,text/markdown,image/svg+xml
+    min-response-size: 1024
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: BLOG_PLATFORM_SESSION
+        http-only: true
+        same-site: lax
+  error:
+    include-message: never
+    include-stacktrace: never
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: blog-platform
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.format_sql: false
+  servlet:
+    multipart:
+      max-file-size: 55MB
+      max-request-size: 60MB
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    display-request-duration: true
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    root: INFO
+    com.example.blogplatform: INFO
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+
+platform:
+  site-url: ${PLATFORM_SITE_URL:https://blog.example.com}
+  image-base-url: ${PLATFORM_IMAGE_BASE_URL:https://images.example.com}
+  database-url: ${PLATFORM_DATABASE_URL:}
+  workspace-root: ${PLATFORM_WORKSPACE_ROOT:}
+  data-dir: ${PLATFORM_DATA_DIR:}
+  admin:
+    username: ${PLATFORM_ADMIN_USERNAME:admin}
+    password: ${PLATFORM_ADMIN_PASSWORD:}
+    display-name: ${PLATFORM_ADMIN_DISPLAY_NAME:管理员}
+  git:
+    remote-name: ${PLATFORM_GIT_REMOTE_NAME:origin}
+    branch: ${PLATFORM_GIT_BRANCH:main}
+    image-remote-name: ${PLATFORM_IMAGE_GIT_REMOTE_NAME:origin}
+    image-branch: ${PLATFORM_IMAGE_GIT_BRANCH:main}
+    image-sync-enabled: ${PLATFORM_IMAGE_GIT_SYNC_ENABLED:false}
+    author-name: ${PLATFORM_GIT_AUTHOR_NAME:Blog Platform}
+    author-email: ${PLATFORM_GIT_AUTHOR_EMAIL:blog-platform@example.invalid}
+  deploy:
+    enabled: ${PLATFORM_DEPLOY_ENABLED:false}
+    publish-command: ${PLATFORM_PUBLISH_COMMAND:./deploy.sh}
+    fast-publish-command: ${PLATFORM_FAST_PUBLISH_COMMAND:./deploy.sh --fast}
+    dry-run-command: ${PLATFORM_DRY_RUN_COMMAND:./deploy.sh --dry-run}
+    verify-command: ${PLATFORM_VERIFY_COMMAND:./deploy.sh --verify}
+    timeout-minutes: ${PLATFORM_DEPLOY_TIMEOUT_MINUTES:30}
+    auto-repair: ${PLATFORM_DEPLOY_AUTO_REPAIR:false}
+    auto-repair-max-attempts: ${PLATFORM_DEPLOY_AUTO_REPAIR_MAX_ATTEMPTS:2}
+  upload:
+    max-file-size-bytes: 52428800

@@ -1,0 +1,21 @@
+# Build output
+/target/
+/out/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+/workspace-path.txt
+/data/
+/logs/
+*.log
+
+# IDE
+.idea/
+.run/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
